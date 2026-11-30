@@ -1,0 +1,80 @@
+"""Decision-support dashboard for eFX traders.
+
+Run the pipeline first (``python -m efx_signals``), then:
+    streamlit run app/dashboard.py
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+OUT = Path(__file__).resolve().parents[1] / "outputs"
+
+st.set_page_config(page_title="eFX Signals", layout="wide")
+st.title("eFX Signals - decision support")
+
+if not (OUT / "predictions.parquet").exists():
+    st.warning("No outputs found. Run `python -m efx_signals` first.")
+    st.stop()
+
+
+@st.cache_data
+def load():
+    pred = pd.read_parquet(OUT / "predictions.parquet")
+    vol = pd.read_csv(OUT / "vol_metrics.csv")
+    dirm = pd.read_csv(OUT / "direction_metrics.csv")
+    shap = pd.read_csv(OUT / "shap_importance.csv", index_col=0) if (OUT / "shap_importance.csv").exists() else None
+    eq = pd.read_parquet(OUT / "equity.parquet")
+    mo = pd.read_csv(OUT / "markout_curves.csv", index_col=0) if (OUT / "markout_curves.csv").exists() else None
+    tiers = pd.read_csv(OUT / "client_tiering.csv") if (OUT / "client_tiering.csv").exists() else None
+    flow = json.loads((OUT / "flow_summary.json").read_text()) if (OUT / "flow_summary.json").exists() else {}
+    return pred, vol, dirm, shap, eq, mo, tiers, flow
+
+
+pred, vol, dirm, shap, eq, mo, tiers, flow = load()
+tab_vol, tab_dir, tab_flow = st.tabs(["Volatility", "Direction signal", "Client flow"])
+
+with tab_vol:
+    days = sorted(pred.index.normalize().unique())
+    day = st.select_slider("Test day", options=days, value=days[-2], format_func=lambda d: f"{d:%a %d %b}")
+    d = pred[pred.index.normalize() == day]
+    models = [c[4:] for c in pred.columns if c.startswith("vol_")]
+    chosen = st.multiselect("Models", models, default=["HAR", "LightGBM"])
+    chart = pd.DataFrame({"Realised": np.sqrt(np.exp(d["y_logrv"])) * 1e4}, index=d.index)
+    for m in chosen:
+        chart[m] = np.sqrt(np.exp(d[f"vol_{m}"])) * 1e4
+    st.subheader("Next 5-minute volatility (bp): forecast vs realised")
+    st.line_chart(chart)
+    last = d.iloc[-1]
+    c1, c2, c3 = st.columns(3)
+    c1.metric("LightGBM forecast (bp, last minute)", f"{np.sqrt(np.exp(last['vol_LightGBM'])) * 1e4:.2f}")
+    c2.metric("HAR forecast (bp)", f"{np.sqrt(np.exp(last['vol_HAR'])) * 1e4:.2f}")
+    c3.metric("Spread now (pips)", f"{last['spread_now']:.2f}")
+    st.subheader("Model comparison (out-of-sample)")
+    st.dataframe(vol.round(4), hide_index=True)
+    if shap is not None:
+        st.subheader("Top drivers of the forecast (mean |SHAP|)")
+        st.bar_chart(shap["vol"].head(12))
+
+with tab_dir:
+    st.subheader("Out-of-sample direction metrics and backtest")
+    st.dataframe(dirm.round(4), hide_index=True)
+    st.caption("Net = after paying the bid/ask spread on every round trip. 2x cost = adds slippage.")
+    st.line_chart(eq[[c for c in eq.columns if c.endswith("net_pips")]])
+
+with tab_flow:
+    if mo is not None:
+        st.subheader("Markout curves by client type (dealer view, pips)")
+        mo.columns = [f"{c}s" for c in mo.columns]
+        st.line_chart(mo.T)
+        c1, c2 = st.columns(2)
+        c1.metric("Toxicity model AUC (trade level)", f"{flow.get('auc_toxicity_gbm', float('nan')):.3f}")
+        c2.metric("Share of tier C clients that are informed", f"{flow.get('share_clients_tier_C_that_are_informed', 0):.0%}")
+        st.subheader("Client tiering (test period)")
+        st.dataframe(tiers.round(3), hide_index=True)
+    else:
+        st.info("Flow analysis was not run.")

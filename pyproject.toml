@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "efx-signals"
+version = "0.1.0"
+description = "Short-term FX volatility and direction forecasting on tick data, with client-flow markout analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["numpy", "pandas", "scipy", "scikit-learn", "lightgbm", "pyarrow", "matplotlib", "jinja2", "streamlit"]
+
+[project.optional-dependencies]
+dev = ["pytest", "jupyter"]
+deep = ["torch"]
+
+[tool.setuptools.packages.find]
+include = ["efx_signals*"]
