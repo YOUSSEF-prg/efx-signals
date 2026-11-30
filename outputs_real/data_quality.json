@@ -1,0 +1,46 @@
+{
+  "EURUSD": {
+    "n_raw": 2726298,
+    "duplicates": 136831,
+    "outside_market_hours": 813,
+    "crossed_or_invalid": 0,
+    "spread_outliers": 0,
+    "price_spikes": 0,
+    "feed_gaps": [],
+    "n_clean": 2588654,
+    "share_removed": 0.05048751090306347
+  },
+  "GBPUSD": {
+    "n_raw": 3050204,
+    "duplicates": 165544,
+    "outside_market_hours": 3548,
+    "crossed_or_invalid": 0,
+    "spread_outliers": 2,
+    "price_spikes": 0,
+    "feed_gaps": [],
+    "n_clean": 2881110,
+    "share_removed": 0.055436947823817695
+  },
+  "EURGBP": {
+    "n_raw": 2295515,
+    "duplicates": 234275,
+    "outside_market_hours": 5044,
+    "crossed_or_invalid": 0,
+    "spread_outliers": 0,
+    "price_spikes": 0,
+    "feed_gaps": [],
+    "n_clean": 2056196,
+    "share_removed": 0.10425503645151524
+  },
+  "USDJPY": {
+    "n_raw": 3884763,
+    "duplicates": 403422,
+    "outside_market_hours": 433,
+    "crossed_or_invalid": 0,
+    "spread_outliers": 0,
+    "price_spikes": 0,
+    "feed_gaps": [],
+    "n_clean": 3480908,
+    "share_removed": 0.10395872283585894
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "target": "EURUSD",
+  "horizon": 5,
+  "n_folds": 5,
+  "test_days": 3,
+  "source": "parquet",
+  "n_weeks": 6,
+  "seed": 7
+}

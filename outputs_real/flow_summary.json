@@ -1,0 +1,30 @@
+{
+  "n_trades": 66921,
+  "n_clients": 40,
+  "auc_toxicity_gbm": 0.5519230590825589,
+  "auc_toxicity_client_history_only": 0.5392836129229285,
+  "pnl_60s_usd_by_type": {
+    "corporate": 843103.0,
+    "fixing": 31163.0,
+    "informed": -282687.0,
+    "momentum": 600020.0
+  },
+  "pnl_60s_usd_by_tier_test": {
+    "A": 250651.0,
+    "B": 343743.0,
+    "C": -94956.0
+  },
+  "share_clients_tier_C_that_are_informed": 0.8333333333333334,
+  "feature_importance": {
+    "ret_60s_pips": 623,
+    "vol_5m": 585,
+    "log_size": 512,
+    "hour_cos": 472,
+    "client_hist_markout": 455,
+    "client_hist_n": 431,
+    "log_sec_since_last": 419,
+    "hour_sin": 391,
+    "spread": 297,
+    "momentum_alignment": 15
+  }
+}
