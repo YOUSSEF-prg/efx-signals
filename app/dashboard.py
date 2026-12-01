@@ -12,30 +12,37 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-OUT = Path(__file__).resolve().parents[1] / "outputs"
+ROOT = Path(__file__).resolve().parents[1]
 
 st.set_page_config(page_title="eFX Signals", layout="wide")
 st.title("eFX Signals - decision support")
 
-if not (OUT / "predictions.parquet").exists():
+# every folder produced by `python -m efx_signals --out <folder>`
+folders = sorted(p.name for p in ROOT.iterdir() if p.is_dir() and (p / "predictions.parquet").exists())
+if not folders:
     st.warning("No outputs found. Run `python -m efx_signals` first.")
     st.stop()
+OUT = ROOT / st.sidebar.selectbox("Results folder", folders)
+cfg_file = OUT / "config.json"
+if cfg_file.exists():
+    cfg = json.loads(cfg_file.read_text())
+    st.sidebar.caption(f"Data: {cfg.get('source')} · {cfg.get('target')} · {cfg.get('horizon')}-min horizon")
 
 
 @st.cache_data
-def load():
-    pred = pd.read_parquet(OUT / "predictions.parquet")
-    vol = pd.read_csv(OUT / "vol_metrics.csv")
-    dirm = pd.read_csv(OUT / "direction_metrics.csv")
-    shap = pd.read_csv(OUT / "shap_importance.csv", index_col=0) if (OUT / "shap_importance.csv").exists() else None
-    eq = pd.read_parquet(OUT / "equity.parquet")
-    mo = pd.read_csv(OUT / "markout_curves.csv", index_col=0) if (OUT / "markout_curves.csv").exists() else None
-    tiers = pd.read_csv(OUT / "client_tiering.csv") if (OUT / "client_tiering.csv").exists() else None
-    flow = json.loads((OUT / "flow_summary.json").read_text()) if (OUT / "flow_summary.json").exists() else {}
+def load(out: Path):
+    pred = pd.read_parquet(out / "predictions.parquet")
+    vol = pd.read_csv(out / "vol_metrics.csv")
+    dirm = pd.read_csv(out / "direction_metrics.csv")
+    shap = pd.read_csv(out / "shap_importance.csv", index_col=0) if (out / "shap_importance.csv").exists() else None
+    eq = pd.read_parquet(out / "equity.parquet")
+    mo = pd.read_csv(out / "markout_curves.csv", index_col=0) if (out / "markout_curves.csv").exists() else None
+    tiers = pd.read_csv(out / "client_tiering.csv") if (out / "client_tiering.csv").exists() else None
+    flow = json.loads((out / "flow_summary.json").read_text()) if (out / "flow_summary.json").exists() else {}
     return pred, vol, dirm, shap, eq, mo, tiers, flow
 
 
-pred, vol, dirm, shap, eq, mo, tiers, flow = load()
+pred, vol, dirm, shap, eq, mo, tiers, flow = load(OUT)
 tab_vol, tab_dir, tab_flow = st.tabs(["Volatility", "Direction signal", "Client flow"])
 
 with tab_vol:
