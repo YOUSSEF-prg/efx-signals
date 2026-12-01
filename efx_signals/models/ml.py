@@ -82,10 +82,13 @@ class MLPVol:
                          max_iter=200, random_state=self.seed),
         )
         self.m_.fit(data[self.features], y)
+        # guardrail: a neural net extrapolates linearly on out-of-range inputs
+        # (e.g. extreme spreads at rollover); trees are naturally bounded
+        self.lo_, self.hi_ = float(np.min(y)), float(np.max(y))
         return self
 
     def predict(self, data):
-        return self.m_.predict(data[self.features])
+        return np.clip(self.m_.predict(data[self.features]), self.lo_ - 1.0, self.hi_ + 1.0)
 
 
 class MLPDirection:

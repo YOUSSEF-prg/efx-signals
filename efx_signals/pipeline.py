@@ -105,24 +105,28 @@ def run_experiment(target: str = "EURUSD", horizon: int = 5, n_folds: int = 5, t
     res.predictions = pred
     res.timings["models"] = time.time() - t0 - res.timings["data"]
 
-    # 4. volatility evaluation
+  
+        # 4. volatility evaluation - every model on the same minutes
+    # (on real data some baselines are undefined right after feed gaps)
     vnames = [c[4:] for c in pred.columns if c.startswith("vol_")]
+    ev = pred[np.isfinite(pred[["y_logrv"] + [f"vol_{n}" for n in vnames]]).all(axis=1)]
+    log(f"[eval] volatility metrics on {len(ev):,} of {len(pred):,} test minutes")
     rows = []
     for n in vnames:
-        p = pred[f"vol_{n}"]
-        rows.append({"model": n, "QLIKE": M.qlike(pred["y_logrv"], p), "MSE_log": M.mse(pred["y_logrv"], p),
-                     "R2_oos_vs_HAR": M.r2_oos(pred["y_logrv"], p, pred["vol_HAR"]),
-                     "corr": float(np.corrcoef(pred["y_logrv"], p)[0, 1])})
+        p = ev[f"vol_{n}"]
+        rows.append({"model": n, "QLIKE": M.qlike(ev["y_logrv"], p), "MSE_log": M.mse(ev["y_logrv"], p),
+                     "R2_oos_vs_HAR": M.r2_oos(ev["y_logrv"], p, ev["vol_HAR"]),
+                     "corr": float(np.corrcoef(ev["y_logrv"], p)[0, 1])})
     res.vol_metrics = pd.DataFrame(rows).sort_values("QLIKE").reset_index(drop=True)
-    base = M.qlike_series(pred["y_logrv"], pred["vol_HAR"])
+    base = M.qlike_series(ev["y_logrv"], ev["vol_HAR"])
     res.vol_dm = pd.DataFrame(
-        [{"model": n, **M.diebold_mariano(M.qlike_series(pred["y_logrv"], pred[f"vol_{n}"]), base, horizon)}
+        [{"model": n, **M.diebold_mariano(M.qlike_series(ev["y_logrv"], ev[f"vol_{n}"]), base, horizon)}
          for n in vnames if n != "HAR"]
     )
-    hour = pred["minute_of_day"] // 60
+    hour = ev["minute_of_day"] // 60
     session = np.select([hour < 7, hour < 12, hour < 16, hour < 21], ["Asia", "London", "London/NY overlap", "New York"], "Late/rollover")
     res.vol_by_session = (
-        pred.assign(session=session).groupby("session")
+        ev.assign(session=session).groupby("session")
         .apply(lambda g: pd.Series({n: M.qlike(g["y_logrv"], g[f"vol_{n}"]) for n in vnames}), include_groups=False)
     )
 

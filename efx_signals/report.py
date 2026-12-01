@@ -115,7 +115,7 @@ th,td{border-bottom:1px solid #e5e7eb;padding:5px 9px;text-align:right}th{backgr
 <ol><li><b>Volatility is predictable, direction much less.</b> Use the vol forecast to set spreads and risk limits; treat the direction signal as a weak skew input, never as a stand-alone strategy.</li>
 <li><b>Costs decide.</b> The direction signals that look profitable gross are much weaker after paying the spread - see the backtest.</li>
 <li><b>Markouts identify adverse selection at client level</b>, even when a single trade is hard to classify.</li></ol>
-<div class="note">Results on simulated data with planted signals: they validate the pipeline, not a trading edge. Re-run on Dukascopy data before drawing conclusions.</div>
+<div class="note">{{ note }}</div>
 <h2>1. Volatility forecast</h2>{{ t.vol }}<p>Diebold-Mariano test vs HAR (QLIKE loss; negative = better than HAR):</p>{{ t.dm }}
 <img src="data:image/png;base64,{{ f.vol_day }}"><img src="data:image/png;base64,{{ f.vol_session }}">
 {% if f.shap %}<img src="data:image/png;base64,{{ f.shap }}">{% endif %}
@@ -147,7 +147,11 @@ def write_report(res: ExperimentResults, path: str | Path) -> Path:
         vol_gain=1 - vm.loc["LightGBM", "QLIKE"] / vm.loc["HAR", "QLIKE"],
         best_auc=res.dir_metrics["auc_up_vs_down"].max(),
         informed_c=res.flow["summary"]["share_clients_tier_C_that_are_informed"] if res.flow else 0,
-        flow=res.flow.get("summary", {}),
+                flow=res.flow.get("summary", {}),
+        note=("Market data: simulated, with planted signals - the results validate the pipeline, not a trading edge."
+              if res.config.get("source") == "simulate" else
+              "Market data: real historical ticks. Client flow is still simulated on top of real prices, so the "
+              "markout / tiering results illustrate the method only."),
     )
     path.write_text(html, encoding="utf-8")
     return path
